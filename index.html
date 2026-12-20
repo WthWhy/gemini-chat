@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f4b7c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Gemini Chat">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="application-name" content="Gemini Chat">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <title>Gemini Chat</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Syntax highlighting (highlight.js). One theme is enabled at a time. -->
+  <link id="hljs-light" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+  <link id="hljs-dark" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" disabled>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside id="sidebar" class="sidebar" aria-label="Chats">
+      <div class="side-head">
+        <button id="newChat" type="button">+ New chat</button>
+      </div>
+      <ul id="chatList" class="chat-list"></ul>
+    </aside>
+    <div id="backdrop" class="backdrop"></div>
+
+    <main class="app">
+      <header id="bar" class="bar">
+        <div class="title">
+          <button id="menu" type="button" class="ghost menu" aria-label="Show chats">Chats</button>
+          <h1>Gemini Chat</h1>
+          <button id="settingsBtn" type="button" class="ghost menu" aria-expanded="false" aria-controls="settings">Settings</button>
+        </div>
+        <div id="settings" class="settings">
+          <input id="apiKey" type="password" placeholder="Paste Gemini API key" autocomplete="off" aria-label="Gemini API key">
+          <button id="cleanClip" type="button" class="ghost" title="Overwrite the clipboard so a copied API key doesn't stay there">Clean</button>
+          <input id="model" type="text" value="gemini-3.5-flash-lite" aria-label="Model name">
+          <label class="toggle"><input id="mdToggle" type="checkbox" checked> Markdown</label>
+          <label class="toggle"><input id="sysToggle" type="checkbox"> System prompt</label>
+          <label class="toggle"><input id="charToggle" type="checkbox"> Character</label>
+          <button id="loreBtn" type="button" class="ghost" aria-expanded="false" aria-controls="lorePanel" title="Notes about this story's world, sent to Gemini when relevant">Lorebook ▾</button>
+          <button id="promptsBtn" type="button" class="ghost" aria-expanded="false" aria-controls="promptsPanel" title="Show or hide the prompt boxes. The checkboxes keep their on/off state either way.">Prompts ▾</button>
+          <details id="gen" class="stats">
+            <summary>Generation</summary>
+            <div class="stats-body">
+              <div class="field">
+                <label for="temp">Temperature <output id="tempOut">default</output></label>
+                <input id="temp" type="range" min="0" max="2" step="0.05" value="1">
+              </div>
+              <div class="field">
+                <label for="topP">Top-p <output id="topPOut">default</output></label>
+                <input id="topP" type="range" min="0" max="1" step="0.05" value="0.95">
+              </div>
+              <div class="field">
+                <label for="maxTok">Max reply length (tokens)</label>
+                <input id="maxTok" type="number" min="1" step="1" placeholder="default">
+              </div>
+              <label class="toggle"><input id="autoSum" type="checkbox" checked> Summarize old messages automatically</label>
+              <button id="genReset" type="button" class="ghost">Reset to defaults</button>
+              <p>Lower temperature gives more predictable replies, higher gives more creative ones. A very low max length can cut replies off, and thinking models count their thinking toward it. Untouched settings use Gemini's defaults. Google's docs say Gemini 3.5 Flash-Lite ignores custom temperature and top-p values, so those two sliders only matter on other models.</p>
+            </div>
+          </details>
+          <details id="fontBox" class="stats">
+            <summary>Font</summary>
+            <div class="stats-body">
+              <div class="field">
+                <label for="fontSel">Font</label>
+                <select id="fontSel"></select>
+              </div>
+              <p>Changes the font across the whole app. Includes the bundled fonts from the fonts folder, plus others installed on this device. Code blocks stay monospace.</p>
+            </div>
+          </details>
+          <details id="dataBox" class="stats">
+            <summary>Backup</summary>
+            <div class="stats-body">
+              <p class="data-label">Download this chat to read or share</p>
+              <div class="edit-actions">
+                <button id="dlTxt" type="button" class="ghost">Text</button>
+                <button id="dlMd" type="button" class="ghost">Markdown</button>
+                <button id="dlPdf" type="button" class="ghost">PDF</button>
+              </div>
+              <p class="data-label">Back up everything</p>
+              <div class="edit-actions">
+                <button id="exportBtn" type="button">Export</button>
+                <button id="importBtn" type="button" class="ghost">Import</button>
+              </div>
+              <input id="importFile" type="file" hidden>
+              <p>Export saves all your chats, lorebooks, saved characters, prompts and settings to one file. Import merges a file back in and keeps the newer copy of any chat that exists in both. The file is scrambled, and your API key is never included.</p>
+            </div>
+          </details>
+          <details id="stats" class="stats">
+            <summary id="statsSummary">0 tokens</summary>
+            <div class="stats-body">
+              <dl id="statsRows"></dl>
+              <p>Estimates use about 4 characters per token and cover text only. "Last request" is Gemini's real count, including images.</p>
+            </div>
+          </details>
+          <button id="theme" type="button" class="ghost">Dark mode</button>
+          <button id="installBtn" type="button" hidden>Install app</button>
+          <button id="clear" type="button" class="ghost">Clear chat</button>
+        </div>
+      </header>
+
+      <section id="promptsPanel" class="sys prompts" hidden>
+        <div id="sysCol" class="sys-col">
+          <label for="sysText">System instructions <span>(all chats)</span></label>
+          <textarea id="sysText" rows="4" placeholder="e.g. Answer briefly and use plain language."></textarea>
+        </div>
+        <div id="aiCharCol" class="sys-col">
+          <label for="charText">Gemini's character <span>(this chat)</span></label>
+          <textarea id="charText" rows="4" placeholder="e.g. You play Mira, a sarcastic ship's engineer."></textarea>
+          <button id="saveAiChar" type="button" class="ghost lib-save">Save to library</button>
+        </div>
+        <div id="userCharCol" class="sys-col">
+          <label for="userCharText">Your character <span>(this chat)</span></label>
+          <textarea id="userCharText" rows="4" placeholder="e.g. I play Captain Reyes, a tired but stubborn commander."></textarea>
+          <button id="saveUserChar" type="button" class="ghost lib-save">Save to library</button>
+        </div>
+        <details id="libBox" class="lib">
+          <summary>Character library <span id="libCount"></span></summary>
+          <ul id="libList" class="lib-list"></ul>
+        </details>
+        <p class="prompts-note">Turn each prompt on or off with the checkboxes in the header. A prompt that is off is dimmed here and isn't sent. None of this text shows in the chat.</p>
+      </section>
+
+      <section id="lorePanel" class="sys lore" hidden>
+        <div class="lore-head">
+          <strong>Lorebook</strong>
+          <span id="loreStatus" class="lore-status"></span>
+          <button id="loreAdd" type="button" class="ghost">+ Add entry</button>
+        </div>
+        <div id="loreList" class="lore-list"></div>
+        <p class="prompts-note">Notes about this story's world: people, places, rules. They are saved with this chat only and never shown in the chat. An entry with trigger words is sent only while one of them appears in the last few messages. An entry without trigger words is always sent.</p>
+      </section>
+
+      <div id="notice" class="notice" role="alert" hidden></div>
+      <section id="messages" class="messages" aria-live="polite"></section>
+      <div id="attachments" class="attachments" hidden></div>
+
+      <form id="form" class="composer">
+        <input id="file" type="file" accept="image/*" multiple hidden>
+        <button id="attach" type="button" class="ghost" title="Attach images (or paste them)">Image</button>
+        <textarea id="prompt" rows="1" placeholder="Message Gemini" aria-label="Message"></textarea>
+        <button id="regen" type="button" class="ghost">Regenerate</button>
+        <button id="cont" type="button" class="ghost" title="Continue the last reply">Continue</button>
+        <button id="send" type="submit">Send</button>
+      </form>
+    </main>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
